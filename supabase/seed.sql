@@ -51,12 +51,12 @@ begin
   insert into product_images(product_id,url,alt) values (p, base||'almonds.webp','لوز محمص MK');
   i := 0; foreach g in array std loop i := i+1; insert into product_weight_options(product_id,grams,sort_order) values (p,g,i); end loop;
 
-  -- Chocolate almonds
+  -- Chocolate peanuts
   insert into products(category_id,slug,name,short_description,description,product_type,price_per_100g,is_featured,sort_order)
-  values (c_candy,'chocolate-almonds','لوز بالشوكولاتة','لوز محمّص متغطّي بطبقة شوكولاتة باللبن',
-   'لوز محمّص مقرمش متغطّي بشوكولاتة باللبن ناعمة.. حلو مع القهوة وهدية لطيفة لأي حد.',
+  values (c_candy,'chocolate-peanuts','سوداني بالشوكولاتة','سوداني محمّص متغطّي بطبقة شوكولاتة باللبن',
+   'سوداني محمّص مقرمش متغطّي بشوكولاتة باللبن ناعمة.. حلو مع القهوة وهدية لطيفة لأي حد.',
    'weight',75,true,1) returning id into p;
-  insert into product_images(product_id,url,alt) values (p, base||'choco-almonds.webp','لوز بالشوكولاتة MK');
+  insert into product_images(product_id,url,alt) values (p, base||'choco-almonds.webp','سوداني بالشوكولاتة MK');
   i := 0; foreach g in array array[100,200,250,500,1000] loop i := i+1; insert into product_weight_options(product_id,grams,sort_order) values (p,g,i); end loop;
 
   -- Candy mix
@@ -76,8 +76,8 @@ begin
 
   -- Gift box (fixed)
   insert into products(category_id,slug,name,short_description,description,product_type,fixed_price,is_featured,sort_order,badge)
-  values (c_gift,'mk-gift-box','بوكس هدايا MK','مكسرات مشكلة + لوز بالشوكولاتة + لوز محمّص',
-   E'بوكس هدايا أنيق فيه تشكيلة من أحلى منتجات MK: مكسرات مشكلة، لوز بالشوكولاتة ولوز محمّص.\nمناسب للهدايا والمناسبات والأعياد.',
+  values (c_gift,'mk-gift-box','بوكس هدايا MK','مكسرات مشكلة + سوداني بالشوكولاتة + لوز محمّص',
+   E'بوكس هدايا أنيق فيه تشكيلة من أحلى منتجات MK: مكسرات مشكلة، سوداني بالشوكولاتة ولوز محمّص.\nمناسب للهدايا والمناسبات والأعياد.',
    'fixed',650,true,1,'هدية مميزة') returning id into p;
   insert into product_images(product_id,url,alt) values (p, base||'gift-box.webp','بوكس هدايا MK');
 
