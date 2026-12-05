@@ -33,6 +33,13 @@ const NAV = [
   { to: '/admin/notifications', icon: Bell, label: 'الإشعارات' },
 ]
 
+const BOTTOM = [
+  { to: '/admin', end: true, icon: LayoutDashboard, short: 'الرئيسية' },
+  { to: '/admin/orders', icon: ShoppingCart, short: 'الطلبات' },
+  { to: '/admin/products', icon: Package, short: 'المنتجات' },
+  { to: '/admin/notifications', icon: Bell, short: 'الإشعارات' },
+]
+
 /** Use the admin manifest (opens on /admin/orders) so "Add to Home Screen" installs the dashboard. */
 function useAdminManifest() {
   useEffect(() => {
@@ -90,7 +97,7 @@ function Shell({ children, onLogout }) {
   return (
     <div className="min-h-screen bg-cream">
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-espresso lg:block">{side}</aside>
-      <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-cream-200 bg-white px-4 lg:hidden">
+      <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-cream-200 bg-white px-4 lg:hidden print:hidden">
         <button onClick={() => setOpen(true)} aria-label="القائمة" className="-ms-2 grid h-10 w-10 place-items-center"><Menu /></button>
         <span className="font-display font-bold">لوحة تحكم MK</span>
         <span className="w-10" />
@@ -98,13 +105,34 @@ function Shell({ children, onLogout }) {
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-espresso/50" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 start-0 w-72 bg-espresso">
+          <aside className="absolute inset-y-0 start-0 w-72 max-w-[85vw] overflow-y-auto bg-espresso">
             <button onClick={() => setOpen(false)} className="absolute end-3 top-4 text-white" aria-label="إغلاق"><X /></button>
             {side}
           </aside>
         </div>
       )}
-      <main className="px-4 py-6 sm:px-6 lg:ms-64 lg:px-8">{children}</main>
+      <main className="px-4 pb-28 pt-5 sm:px-6 lg:ms-64 lg:px-8 lg:py-6">{children}</main>
+      {/* Mobile bottom navigation */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-cream-200 bg-white/95 backdrop-blur lg:hidden print:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        {BOTTOM.map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.end}
+            className={({ isActive }) =>
+              `flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold ${isActive ? 'text-gold-700' : 'text-espresso-400'}`
+            }
+          >
+            <n.icon size={22} /> {n.short}
+          </NavLink>
+        ))}
+        <button onClick={() => setOpen(true)} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold text-espresso-400">
+          <Menu size={22} /> المزيد
+        </button>
+      </nav>
       <NewOrderAlerts />
     </div>
   )

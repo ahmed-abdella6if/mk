@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, Copy, MapPin, Phone, Printer } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import {
@@ -7,9 +7,10 @@ import {
 } from '../lib/format'
 import { Spinner, WhatsAppIcon } from '../components/ui'
 import { Panel, useSaver } from './kit'
+import DeleteOrderButton from './DeleteOrder'
 
 /** Opens WhatsApp (app on mobile / Web on desktop) with a pre-filled message. Admin reviews & sends manually. */
-export function WhatsAppButton({ order, items, compact, label = 'واتساب' }) {
+export function WhatsAppButton({ order, items, compact, label = 'واتساب', className = '' }) {
   const target = order.whatsapp || order.phone
   const href = whatsappLink(target, orderWhatsAppMessage(order, items))
   return (
@@ -22,7 +23,7 @@ export function WhatsAppButton({ order, items, compact, label = 'واتساب' }
       className={
         compact
           ? 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#25D366] text-white transition hover:brightness-95'
-          : 'btn bg-[#25D366] px-5 py-2.5 text-white hover:brightness-95'
+          : `btn bg-[#25D366] px-5 py-2.5 text-white hover:brightness-95 ${className}`
       }
       onClick={(e) => e.stopPropagation()}
     >
@@ -34,6 +35,7 @@ export function WhatsAppButton({ order, items, compact, label = 'واتساب' }
 
 export default function OrderDetail() {
   const { id } = useParams()
+  const nav = useNavigate()
   const [order, setOrder] = useState(undefined)
   const [notes, setNotes] = useState('')
   const [st, run] = useSaver()
@@ -77,17 +79,34 @@ export default function OrderDetail() {
           </h1>
           <p className="text-sm text-espresso-400">{formatDate(order.created_at)}</p>
         </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <WhatsAppButton order={order} items={items} label="راسل العميل على واتساب" />
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap print:hidden">
+          <WhatsAppButton order={order} items={items} label="راسل العميل" className="col-span-2 sm:col-span-1" />
           <button onClick={() => window.print()} className="btn-outline px-4 py-2.5"><Printer size={18} /> طباعة</button>
+          <DeleteOrderButton order={order} onDeleted={() => nav('/admin/orders', { replace: true })} />
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Panel title="المنتجات">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+            {/* Mobile: one card per item */}
+            <ul className="divide-y divide-cream-200 sm:hidden">
+              {items.map((i) => (
+                <li key={i.id} className="flex gap-3 py-3">
+                  {i.image_url && <img src={i.image_url} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold leading-snug">{i.product_name}</p>
+                    <p className="mt-0.5 text-sm text-espresso-500">
+                      {i.weight_grams ? weightLabel(i.weight_grams) : 'سعر ثابت'} • × {i.quantity} • {egp(i.unit_price)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-bold">{egp(i.line_total)}</span>
+                </li>
+              ))}
+            </ul>
+            {/* Tablet/desktop: table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-cream-200 text-start text-espresso-400">
                     <th className="py-2 text-start font-bold">المنتج</th>

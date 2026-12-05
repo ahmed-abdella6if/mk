@@ -17,9 +17,9 @@ function Stat({ icon: Icon, label, value, tone = 'gold' }) {
   }
   return (
     <div className="rounded-2xl border border-cream-200 bg-white p-4 sm:p-5">
-      <div className={`mb-3 grid h-11 w-11 place-items-center rounded-xl ${tones[tone]}`}><Icon size={21} /></div>
-      <p className="text-sm text-espresso-400">{label}</p>
-      <p className="mt-0.5 font-display text-2xl font-bold">{value}</p>
+      <div className={`mb-2 grid h-10 w-10 place-items-center rounded-xl sm:mb-3 sm:h-11 sm:w-11 ${tones[tone]}`}><Icon size={20} /></div>
+      <p className="text-xs text-espresso-400 sm:text-sm">{label}</p>
+      <p className="mt-0.5 break-words font-display text-xl font-bold leading-tight sm:text-2xl">{value}</p>
     </div>
   )
 }
@@ -102,15 +102,17 @@ export default function Dashboard() {
               {recent.map((o) => {
                 const st = statusMeta(o.status)
                 return (
-                  <li key={o.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <li key={o.id} className="flex items-center gap-3 py-3">
                     <Link to={`/admin/orders/${o.id}`} className="min-w-0 flex-1">
-                      <p className="font-bold">
+                      <p className="truncate font-bold">
                         <span dir="ltr">#{o.order_number}</span> — {o.customer_name}
                       </p>
-                      <p className="text-xs text-espresso-400">{formatDate(o.created_at)}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-espresso-400">
+                        <span className={`chip ${st.cls}`}>{st.label}</span>
+                        <span>{formatDate(o.created_at)}</span>
+                      </p>
                     </Link>
-                    <span className={`chip ${st.cls}`}>{st.label}</span>
-                    <span className="w-24 text-end font-bold">{egp(o.total)}</span>
+                    <span className="shrink-0 text-end font-bold">{egp(o.total)}</span>
                     <WhatsAppButton order={o} items={o.order_items} compact />
                   </li>
                 )

@@ -162,7 +162,7 @@ export function GalleryField({ value, onChange, folder = 'products' }) {
 
 export function SaveBar({ saving, saved, error, onSave, label = 'حفظ التغييرات' }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-end gap-3 border-t border-cream-200 bg-cream/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-16 z-10 -mx-4 mt-6 lg:bottom-0 flex items-center justify-end gap-3 border-t border-cream-200 bg-cream/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
       {error && <span className="text-sm font-bold text-rose-600">{error}</span>}
       {saved && !error && <span className="text-sm font-bold text-emerald-600">اتحفظ ✓</span>}
       <button type="button" onClick={onSave} disabled={saving} className="btn-gold px-8">

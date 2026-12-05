@@ -6,6 +6,7 @@ import { egp, formatDate, ORDER_STATUSES, PAYMENT_LABELS, statusMeta } from '../
 import { Spinner } from '../components/ui'
 import { PageHeader } from './kit'
 import { WhatsAppButton } from './OrderDetail'
+import DeleteOrderButton from './DeleteOrder'
 
 const PAGE = 30
 
@@ -66,25 +67,30 @@ export default function Orders() {
     if (error) alert('حصل خطأ في تحديث الحالة')
   }
 
+  const removeRow = (o) => {
+    setRows((r) => r.filter((x) => x.id !== o.id))
+    setCount((c) => Math.max(0, c - 1))
+  }
+
   const pages = Math.ceil(count / PAGE)
 
   return (
     <div>
       <PageHeader title="الطلبات" subtitle={`${count} طلب`} />
-      <div className="mb-4 grid gap-3 rounded-2xl border border-cream-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative sm:col-span-2 lg:col-span-1">
+      <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl border border-cream-200 bg-white p-3 sm:gap-3 lg:grid-cols-4">
+        <div className="relative col-span-2 lg:col-span-1">
           <Search size={17} className="absolute start-3 top-1/2 -translate-y-1/2 text-espresso-400" />
           <input className="input py-2.5 ps-10" placeholder="بحث بالاسم، الموبايل، أو رقم الطلب" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <select className="input py-2.5" value={status} onChange={(e) => setParam('status', e.target.value)} aria-label="فلترة بالحالة">
+        <select className="input col-span-2 py-2.5 lg:col-span-1" value={status} onChange={(e) => setParam('status', e.target.value)} aria-label="فلترة بالحالة">
           <option value="">كل الحالات</option>
           {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-sm font-bold text-espresso-500">
-          من <input type="date" className="input py-2" value={from} onChange={(e) => setParam('from', e.target.value)} />
+        <label className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-espresso-500 sm:gap-2 sm:text-sm">
+          من <input type="date" className="input min-w-0 px-2 py-2 text-sm sm:px-3" value={from} onChange={(e) => setParam('from', e.target.value)} />
         </label>
-        <label className="flex items-center gap-2 text-sm font-bold text-espresso-500">
-          لـ <input type="date" className="input py-2" value={to} onChange={(e) => setParam('to', e.target.value)} />
+        <label className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-espresso-500 sm:gap-2 sm:text-sm">
+          لـ <input type="date" className="input min-w-0 px-2 py-2 text-sm sm:px-3" value={to} onChange={(e) => setParam('to', e.target.value)} />
         </label>
       </div>
 
@@ -129,7 +135,10 @@ export default function Orders() {
                       </select>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 font-bold text-gold-700"><Eye size={16} /> فتح</span>
+                      <div className="flex items-center justify-end gap-1">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-bold text-gold-700"><Eye size={16} /> فتح</span>
+                        <DeleteOrderButton order={o} onDeleted={removeRow} compact />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -140,14 +149,17 @@ export default function Orders() {
           {/* Mobile cards */}
           <ul className="space-y-3 md:hidden">
             {rows.map((o) => (
-              <li key={o.id} className="rounded-2xl border border-cream-200 bg-white p-4" onClick={() => nav(`/admin/orders/${o.id}`)}>
+              <li key={o.id} className="cursor-pointer rounded-2xl border border-cream-200 bg-white p-4 active:bg-cream-100/50" onClick={() => nav(`/admin/orders/${o.id}`)}>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-bold"><span dir="ltr">#{o.order_number}</span></p>
-                    <p className="font-bold">{o.customer_name}</p>
-                    <p className="text-xs text-espresso-400">{formatDate(o.created_at)}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-espresso-400"><span dir="ltr">#{o.order_number}</span></p>
+                    <p className="truncate font-bold">{o.customer_name}</p>
+                    <p className="text-xs text-espresso-400">{o.governorate ? `${o.governorate} • ` : ''}{formatDate(o.created_at)}</p>
                   </div>
-                  <span className="font-display text-lg font-bold">{egp(o.total)}</span>
+                  <div className="flex shrink-0 items-start gap-1">
+                    <span className="font-display text-lg font-bold">{egp(o.total)}</span>
+                    <DeleteOrderButton order={o} onDeleted={removeRow} compact className="-me-2 -mt-1.5" />
+                  </div>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center gap-2">
