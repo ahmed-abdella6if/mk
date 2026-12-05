@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  LayoutDashboard, ShoppingCart, Package, FolderTree, FileText, Image, Star, Truck, LogOut, Menu, X, ExternalLink, Home,
+  LayoutDashboard, ShoppingCart, Package, FolderTree, FileText, Image, Star, Truck, LogOut, Menu, X, ExternalLink, Home, Bell,
 } from 'lucide-react'
+import { NewOrderAlerts, NotificationsPanel } from './notifications'
+import { PageHeader } from './kit'
 import { supabase } from '../lib/supabase'
 import { Logo, Spinner, useSeo } from '../components/ui'
 import Login from './Login'
@@ -28,7 +30,25 @@ const NAV = [
   { to: '/admin/reviews', icon: Star, label: 'آراء العملاء' },
   { to: '/admin/delivery', icon: Truck, label: 'الشحن' },
   { to: '/admin/content', icon: FileText, label: 'محتوى الموقع' },
+  { to: '/admin/notifications', icon: Bell, label: 'الإشعارات' },
 ]
+
+/** Use the admin manifest (opens on /admin/orders) so "Add to Home Screen" installs the dashboard. */
+function useAdminManifest() {
+  useEffect(() => {
+    const link = document.querySelector('link[rel="manifest"]')
+    const title = document.querySelector('meta[name="apple-mobile-web-app-title"]')
+    const prev = [link?.getAttribute('href'), title?.getAttribute('content')]
+    link?.setAttribute('href', '/admin.webmanifest')
+    title?.setAttribute('content', 'MK Admin')
+    // keep the service worker registered so push keeps working
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {})
+    return () => {
+      if (prev[0]) link?.setAttribute('href', prev[0])
+      if (prev[1]) title?.setAttribute('content', prev[1])
+    }
+  }, [])
+}
 
 function Shell({ children, onLogout }) {
   const [open, setOpen] = useState(false)
@@ -85,6 +105,7 @@ function Shell({ children, onLogout }) {
         </div>
       )}
       <main className="px-4 py-6 sm:px-6 lg:ms-64 lg:px-8">{children}</main>
+      <NewOrderAlerts />
     </div>
   )
 }
@@ -94,6 +115,7 @@ export default function AdminApp() {
   const [isAdmin, setIsAdmin] = useState(undefined)
   const [setupOpen, setSetupOpen] = useState(false)
   useSeo('لوحة التحكم')
+  useAdminManifest()
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -168,6 +190,15 @@ export default function AdminApp() {
         <Route path="reviews" element={<ReviewsAdmin />} />
         <Route path="delivery" element={<DeliveryAdmin />} />
         <Route path="content" element={<ContentAdmin />} />
+        <Route
+          path="notifications"
+          element={
+            <div>
+              <PageHeader title="الإشعارات" subtitle="صوت وإشعار مع كل طلب جديد، حتى لو الموقع مقفول" />
+              <NotificationsPanel />
+            </div>
+          }
+        />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </Shell>

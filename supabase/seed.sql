@@ -101,7 +101,7 @@ begin
      jsonb_build_object('icon','award','title','جودة مختارة','text','بنختار كل منتج بعناية من أحسن المصادر.'),
      jsonb_build_object('icon','truck','title','توصيل لكل مصر','text','بنوصّل لكل المحافظات والدفع عند الاستلام.'),
      jsonb_build_object('icon','gift','title','تغليف هدايا أنيق','text','بوكسات جاهزة تنفع لكل المناسبات.')))),
-  ('contact', jsonb_build_object('phone','+201080736878','whatsapp','+201080736878','address','موط، الوادي الجديد، مصر','hours','يومياً من ١٠ الصبح لـ ١٠ بالليل')),
+  ('contact', jsonb_build_object('phone','+201080736878','whatsapp','+201276988206','address','موط، الوادي الجديد، مصر','hours','يومياً من ١٠ الصبح لـ ١٠ بالليل')),
   ('social', jsonb_build_object('facebook','https://www.facebook.com/share/1Dm1QkU8N4/?mibextid=wwXIfr','instagram','')),
   ('footer', jsonb_build_object('about_text','MK — قهوة ومكسرات وعسل وحلويات فاخرة من قلب الوادي الجديد لكل بيت في مصر.','copyright','© MK Coffee & Nuts. كل الحقوق محفوظة.')),
   ('delivery', jsonb_build_object('default_fee', 70, 'note','الدفع كاش عند الاستلام. التوصيل خلال ٢-٥ أيام عمل.'));

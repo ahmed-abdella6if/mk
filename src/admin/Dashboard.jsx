@@ -6,6 +6,7 @@ import { egp, formatDate, num, statusMeta } from '../lib/format'
 import { Spinner } from '../components/ui'
 import { PageHeader, Panel } from './kit'
 import { WhatsAppButton } from './OrderDetail'
+import { NotificationsPanel } from './notifications'
 
 function Stat({ icon: Icon, label, value, tone = 'gold' }) {
   const tones = {
@@ -56,13 +57,18 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null)
   const [recent, setRecent] = useState(null)
   useEffect(() => {
-    supabase.rpc('admin_stats', { p_days: 14 }).then(({ data }) => setStats(data))
-    supabase
-      .from('orders')
-      .select('*, order_items(product_name,weight_grams,quantity,line_total)')
-      .order('created_at', { ascending: false })
-      .limit(8)
-      .then(({ data }) => setRecent(data || []))
+    const load = () => {
+      supabase.rpc('admin_stats', { p_days: 14 }).then(({ data }) => setStats(data))
+      supabase
+        .from('orders')
+        .select('*, order_items(product_name,weight_grams,quantity,line_total)')
+        .order('created_at', { ascending: false })
+        .limit(8)
+        .then(({ data }) => setRecent(data || []))
+    }
+    load()
+    window.addEventListener('mk:new-order', load)
+    return () => window.removeEventListener('mk:new-order', load)
   }, [])
 
   if (!stats) return <Spinner full />
@@ -70,6 +76,7 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader title="أهلاً بيك 👋" subtitle="نظرة سريعة على متجر MK" />
+      <NotificationsPanel compact />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <Stat icon={ShoppingCart} label="إجمالي الطلبات" value={num(stats.total_orders)} />
         <Stat icon={Wallet} label="إجمالي الإيرادات" value={egp(stats.total_revenue)} tone="dark" />

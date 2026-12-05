@@ -19,6 +19,14 @@ export default function Orders() {
   const page = Number(params.get('page') || 0)
   const [rows, setRows] = useState(null)
   const [count, setCount] = useState(0)
+  const [tick, setTick] = useState(0)
+
+  // reload the list when a new order arrives (realtime)
+  useEffect(() => {
+    const on = () => setTick((t) => t + 1)
+    window.addEventListener('mk:new-order', on)
+    return () => window.removeEventListener('mk:new-order', on)
+  }, [])
 
   const setParam = (k, v) => {
     const n = new URLSearchParams(params)
@@ -50,7 +58,7 @@ export default function Orders() {
       setRows(data || [])
       setCount(c || 0)
     })
-  }, [params])
+  }, [params, tick])
 
   const updateStatus = async (id, s) => {
     setRows((r) => r.map((o) => (o.id === id ? { ...o, status: s } : o)))

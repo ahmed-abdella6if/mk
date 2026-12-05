@@ -8,7 +8,7 @@ import { fetchProducts, orderErrorMessage } from '../lib/api'
 import { egp, isEgyptMobile, weightLabel } from '../lib/format'
 import { EmptyState, useSeo } from '../components/ui'
 
-const FIELDS0 = { name: '', phone: '', whatsapp: '', governorate: '', city: '', address: '', notes: '' }
+const FIELDS0 = { name: '', phone: '', governorate: '', city: '', address: '', notes: '' }
 
 export default function Checkout() {
   const { items, subtotal, sync, clear } = useCart()
@@ -45,7 +45,6 @@ export default function Checkout() {
     const e = {}
     if (f.name.trim().length < 3) e.name = 'اكتب الاسم بالكامل'
     if (!isEgyptMobile(f.phone)) e.phone = 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)'
-    if (f.whatsapp && !isEgyptMobile(f.whatsapp)) e.whatsapp = 'رقم الواتساب مش صحيح'
     if (!f.governorate) e.governorate = 'اختار المحافظة'
     if (!f.city.trim()) e.city = 'اكتب المدينة أو المنطقة'
     if (f.address.trim().length < 8) e.address = 'اكتب العنوان بالتفصيل (الشارع، رقم العمارة، علامة مميزة)'
@@ -69,8 +68,7 @@ export default function Checkout() {
     const payload = {
       customer: {
         name: f.name,
-        phone: f.phone,
-        whatsapp: f.whatsapp,
+        phone: f.phone, // one number used for both calls and WhatsApp
         governorate: f.governorate,
         city: f.city,
         address: f.address,
@@ -133,8 +131,7 @@ export default function Checkout() {
             <h2 className="mb-5 font-display text-xl font-bold">بياناتك</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {field('name', 'الاسم بالكامل', { autoComplete: 'name', wide: true })}
-              {field('phone', 'رقم الموبايل', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: '01xxxxxxxxx', dir: 'ltr' })}
-              {field('whatsapp', 'رقم الواتساب', { type: 'tel', inputMode: 'tel', placeholder: 'لو مختلف عن الموبايل', dir: 'ltr' }, true)}
+              {field('phone', 'رقم الموبايل / واتساب', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: '01xxxxxxxxx', dir: 'ltr', wide: true })}
             </div>
           </section>
 
