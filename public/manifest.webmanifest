@@ -4,6 +4,7 @@
   "description": "قهوة ومكسرات وعسل وحلويات فاخرة",
   "lang": "ar",
   "dir": "rtl",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
