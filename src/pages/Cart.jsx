@@ -1,8 +1,7 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ShoppingBag, Trash2, AlertCircle } from 'lucide-react'
-import { useCart } from '../context/CartContext'
-import { fetchProducts } from '../lib/api'
+import { useCart, useCartRefresh } from '../context/CartContext'
+import { bundleItemLabel } from '../lib/bundles'
 import { egp, weightLabel } from '../lib/format'
 import { EmptyState, QtyStepper, useSeo } from '../components/ui'
 
@@ -25,15 +24,9 @@ function WeightSelect({ item, onChange }) {
 }
 
 export default function Cart() {
-  const { items, subtotal, remove, setQty, changeWeight, sync } = useCart()
+  const { items, subtotal, remove, setQty, changeWeight } = useCart()
   useSeo('سلة المشتريات')
-
-  // refresh prices & availability from the live catalog
-  const ids = items.map((i) => i.product_id).sort().join(',')
-  useEffect(() => {
-    if (!ids) return
-    fetchProducts({ ids: [...new Set(ids.split(','))] }).then(sync).catch(() => {})
-  }, [ids, sync])
+  useCartRefresh()
 
   if (!items.length)
     return (
@@ -51,18 +44,33 @@ export default function Cart() {
       <h1 className="mb-8 font-display text-3xl font-bold sm:text-4xl">سلة المشتريات</h1>
       <div className="grid gap-8 lg:grid-cols-3">
         <ul className="space-y-4 lg:col-span-2">
-          {items.map((i) => (
+          {items.map((i) => {
+            const href = i.bundle_id ? (i.slug ? `/offer/${i.slug}` : '/offers') : `/product/${i.slug}`
+            return (
             <li key={i.key} className={`card flex gap-4 p-3 sm:p-4 ${i.unavailable ? 'opacity-70 ring-1 ring-rose-200' : ''}`}>
-              <Link to={`/product/${i.slug}`} className="shrink-0">
+              <Link to={href} className="shrink-0">
                 <img src={i.image} alt={i.name} className="h-24 w-24 rounded-2xl object-cover sm:h-28 sm:w-28" loading="lazy" />
               </Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <Link to={`/product/${i.slug}`} className="font-display text-lg font-bold hover:text-gold-700">{i.name}</Link>
-                    <p className="text-sm text-espresso-400">
-                      {i.type === 'weight' ? `${weightLabel(i.grams)} • ${egp(i.unit_price)} للعبوة` : `${egp(i.unit_price)} للقطعة`}
-                    </p>
+                    <Link to={href} className="font-display text-lg font-bold hover:text-gold-700">{i.name}</Link>
+                    {i.bundle_id ? (
+                      <>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm">
+                          <span className="chip bg-rose-50 text-rose-700">عرض</span>
+                          <span className="text-espresso-400">{egp(i.unit_price)} للباقة</span>
+                          {i.original_price > i.unit_price && <span className="text-espresso-400 line-through">{egp(i.original_price)}</span>}
+                        </p>
+                        <ul className="mt-1 text-xs leading-relaxed text-espresso-500">
+                          {(i.contents || []).map((c, k) => <li key={k}>• {bundleItemLabel(c)}</li>)}
+                        </ul>
+                      </>
+                    ) : (
+                      <p className="text-sm text-espresso-400">
+                        {i.type === 'weight' ? `${weightLabel(i.grams)} • ${egp(i.unit_price)} للعبوة` : `${egp(i.unit_price)} للقطعة`}
+                      </p>
+                    )}
                     {i.unavailable && (
                       <p className="mt-1 flex items-center gap-1 text-sm font-bold text-rose-600"><AlertCircle size={15} /> مش متاح دلوقتي</p>
                     )}
@@ -80,7 +88,8 @@ export default function Cart() {
                 </div>
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
 
         <aside className="card h-fit p-6 lg:sticky lg:top-28">

@@ -61,7 +61,7 @@ export default function Dashboard() {
       supabase.rpc('admin_stats', { p_days: 14 }).then(({ data }) => setStats(data))
       supabase
         .from('orders')
-        .select('*, order_items(product_name,weight_grams,quantity,line_total)')
+        .select('*, order_items(product_name,weight_grams,quantity,line_total,bundle_contents)')
         .order('created_at', { ascending: false })
         .limit(8)
         .then(({ data }) => setRecent(data || []))

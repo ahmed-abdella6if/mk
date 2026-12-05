@@ -8,6 +8,16 @@ import {
 import { Spinner, WhatsAppIcon } from '../components/ui'
 import { Panel, useSaver } from './kit'
 import DeleteOrderButton from './DeleteOrder'
+import { bundleItemLabel } from '../lib/bundles'
+
+function BundleContents({ item }) {
+  if (!item.bundle_contents) return null
+  return (
+    <ul className="mt-1 rounded-lg bg-rose-50/60 px-2 py-1.5 text-xs leading-relaxed text-espresso-600">
+      {item.bundle_contents.map((c, k) => <li key={k}>• {bundleItemLabel(c)}</li>)}
+    </ul>
+  )
+}
 
 /** Opens WhatsApp (app on mobile / Web on desktop) with a pre-filled message. Admin reviews & sends manually. */
 export function WhatsAppButton({ order, items, compact, label = 'واتساب', className = '' }) {
@@ -95,10 +105,11 @@ export default function OrderDetail() {
                 <li key={i.id} className="flex gap-3 py-3">
                   {i.image_url && <img src={i.image_url} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />}
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold leading-snug">{i.product_name}</p>
+                    <p className="font-bold leading-snug">{i.bundle_contents && <span className="chip me-1 bg-rose-100 text-rose-700">عرض</span>}{i.product_name}</p>
                     <p className="mt-0.5 text-sm text-espresso-500">
-                      {i.weight_grams ? weightLabel(i.weight_grams) : 'سعر ثابت'} • × {i.quantity} • {egp(i.unit_price)}
+                      {i.bundle_contents ? 'باقة' : i.weight_grams ? weightLabel(i.weight_grams) : 'سعر ثابت'} • × {i.quantity} • {egp(i.unit_price)}
                     </p>
+                    <BundleContents item={i} />
                   </div>
                   <span className="shrink-0 font-bold">{egp(i.line_total)}</span>
                 </li>
@@ -122,10 +133,13 @@ export default function OrderDetail() {
                       <td className="py-3">
                         <div className="flex items-center gap-3">
                           {i.image_url && <img src={i.image_url} alt="" className="h-11 w-11 rounded-lg object-cover" />}
-                          <span className="font-bold">{i.product_name}</span>
+                          <div>
+                            <span className="font-bold">{i.bundle_contents && <span className="chip me-1 bg-rose-100 text-rose-700">عرض</span>}{i.product_name}</span>
+                            <BundleContents item={i} />
+                          </div>
                         </div>
                       </td>
-                      <td>{i.weight_grams ? weightLabel(i.weight_grams) : <span className="text-espresso-400">سعر ثابت</span>}</td>
+                      <td>{i.weight_grams ? weightLabel(i.weight_grams) : <span className="text-espresso-400">{i.bundle_contents ? 'باقة' : 'سعر ثابت'}</span>}</td>
                       <td>× {i.quantity}</td>
                       <td>{egp(i.unit_price)}</td>
                       <td className="text-end font-bold">{egp(i.line_total)}</td>

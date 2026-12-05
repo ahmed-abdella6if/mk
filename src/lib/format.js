@@ -70,9 +70,13 @@ export function whatsappLink(phone, text = '') {
 }
 
 export function orderWhatsAppMessage(order, items) {
-  const lines = (items || []).map((i) => {
+  const lines = (items || []).flatMap((i) => {
     const w = i.weight_grams ? ` — ${weightLabel(i.weight_grams)}` : ''
-    return `• ${i.product_name}${w} × ${i.quantity} = ${num(i.line_total)} جنيه`
+    const head = `• ${i.bundle_contents ? 'عرض ' : ''}${i.product_name}${w} × ${i.quantity} = ${num(i.line_total)} جنيه`
+    const sub = (i.bundle_contents || []).map(
+      (c) => `   - ${c.name}${c.weight_grams ? ` — ${weightLabel(c.weight_grams)}` : ''}${c.quantity > 1 ? ` × ${c.quantity}` : ''}`,
+    )
+    return [head, ...sub]
   })
   return [
     `أهلا ${order.customer_name}، معاك فريق MK.`,

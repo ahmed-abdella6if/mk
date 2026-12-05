@@ -55,11 +55,16 @@ const ORDER_ERRORS = {
   PRODUCT_UNAVAILABLE: 'في منتج في السلة مش متاح دلوقتي',
   INVALID_WEIGHT: 'في وزن مختار مش متاح، عدّل السلة وجرّب تاني',
   INVALID_QUANTITY: 'الكمية مش صحيحة',
+  BUNDLE_UNAVAILABLE: 'في عرض في السلة مبقاش متاح، شيله وكمّل',
 }
 
 export function orderErrorMessage(err) {
   const msg = err?.message || ''
   const key = Object.keys(ORDER_ERRORS).find((k) => msg.includes(k))
+  if (key === 'BUNDLE_UNAVAILABLE') {
+    const name = msg.split(':')[1]
+    return name?.trim() ? `عرض "${name.trim()}" مبقاش متاح، شيله من السلة وكمّل` : ORDER_ERRORS[key]
+  }
   if (key === 'PRODUCT_UNAVAILABLE') {
     const name = msg.split(':')[1]
     return name ? `"${name.trim()}" مش متاح دلوقتي، شيله من السلة وكمّل` : ORDER_ERRORS[key]

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Lock, ShoppingBag, Wallet } from 'lucide-react'
-import { useCart } from '../context/CartContext'
+import { useCart, useCartRefresh } from '../context/CartContext'
 import { useSite } from '../context/SiteContext'
 import { supabase } from '../lib/supabase'
-import { fetchProducts, orderErrorMessage } from '../lib/api'
+import { orderErrorMessage } from '../lib/api'
 import { egp, isEgyptMobile, weightLabel } from '../lib/format'
+import { bundleItemLabel } from '../lib/bundles'
 import { EmptyState, useSeo } from '../components/ui'
 
 const FIELDS0 = { name: '', phone: '', governorate: '', city: '', address: '', notes: '' }
 
 export default function Checkout() {
-  const { items, subtotal, sync, clear } = useCart()
+  const { items, subtotal, clear } = useCart()
+  useCartRefresh()
   const { zones, s } = useSite()
   const nav = useNavigate()
   const [f, setF] = useState(() => {
@@ -25,11 +27,6 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState('')
   useSeo('إتمام الطلب')
-
-  const ids = items.map((i) => i.product_id).sort().join(',')
-  useEffect(() => {
-    if (ids) fetchProducts({ ids: [...new Set(ids.split(','))] }).then(sync).catch(() => {})
-  }, [ids, sync])
 
   const delivery = s('delivery')
   const zone = zones.find((z) => z.governorate === f.governorate)
@@ -75,7 +72,9 @@ export default function Checkout() {
         notes: f.notes,
       },
       // Only ids, weights and quantities are sent — prices are computed on the server.
-      items: items.map((i) => ({ product_id: i.product_id, weight_grams: i.grams, quantity: i.qty })),
+      items: items.map((i) =>
+        i.bundle_id ? { bundle_id: i.bundle_id, quantity: i.qty } : { product_id: i.product_id, weight_grams: i.grams, quantity: i.qty },
+      ),
     }
     const { data, error } = await supabase.rpc('place_order', { payload })
     setSubmitting(false)
@@ -184,6 +183,7 @@ export default function Checkout() {
                     <p className="text-xs text-espresso-400">
                       {i.type === 'weight' ? `${weightLabel(i.grams)} • ` : ''}{i.qty} × {egp(i.unit_price)}
                     </p>
+                    {i.bundle_id && <p className="line-clamp-2 text-xs text-espresso-500">{(i.contents || []).map(bundleItemLabel).join(' + ')}</p>}
                     {i.unavailable && <p className="text-xs font-bold text-rose-600">مش متاح دلوقتي</p>}
                   </div>
                   <span className="font-bold">{egp(i.unit_price * i.qty)}</span>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Home, LayoutGrid, MapPin, Menu, Phone, Search, ShoppingBag, X, Info, MessageCircle } from 'lucide-react'
+import { Home, LayoutGrid, MapPin, Menu, Phone, Search, ShoppingBag, X, Info, MessageCircle, Tag } from 'lucide-react'
 import { useSite } from '../context/SiteContext'
 import { useCart } from '../context/CartContext'
 import { FacebookIcon, InstagramIcon, Logo, WhatsAppIcon } from './ui'
@@ -88,6 +88,7 @@ function Header() {
         <nav className="hidden flex-1 items-center justify-center gap-5 lg:flex xl:gap-7" aria-label="الأقسام">
           <NavLink to="/" end className={linkCls}>الرئيسية</NavLink>
           <NavLink to="/products" end className={linkCls}>كل المنتجات</NavLink>
+          <NavLink to="/offers" className={linkCls}>العروض</NavLink>
           {categories.map((c) => (
             <NavLink key={c.id} to={`/category/${c.slug}`} className={linkCls}>
               {c.name}
@@ -154,6 +155,10 @@ function Header() {
                 </NavLink>
               ),
             )}
+            <NavLink to="/offers" className={({ isActive }) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 font-bold ${isActive ? 'bg-gold-50 text-gold-700' : 'hover:bg-cream-100'}`}>
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-600"><Tag size={20} /></span>
+              العروض والباقات
+            </NavLink>
             <div className="my-3 h-px bg-cream-200" />
             <NavLink to="/about" className="flex items-center gap-3 rounded-2xl px-3 py-3 font-bold hover:bg-cream-100"><Info size={20} className="text-gold-600" /> عن MK</NavLink>
             <NavLink to="/contact" className="flex items-center gap-3 rounded-2xl px-3 py-3 font-bold hover:bg-cream-100"><MessageCircle size={20} className="text-gold-600" /> تواصل معانا</NavLink>
@@ -172,6 +177,7 @@ function MobileNav() {
       <div className="flex">
         <NavLink to="/" end className={item}><Home size={21} />الرئيسية</NavLink>
         <NavLink to="/products" className={item}><LayoutGrid size={21} />المنتجات</NavLink>
+        <NavLink to="/offers" className={item}><Tag size={21} />العروض</NavLink>
         <NavLink to="/cart" className={item}>
           <span className="relative">
             <ShoppingBag size={21} />
@@ -209,6 +215,7 @@ function Footer() {
           <h3 className="mb-4 text-lg font-bold text-gold-300">روابط مهمة</h3>
           <ul className="space-y-2.5">
             <li><Link className="hover:text-gold-300" to="/products">كل المنتجات</Link></li>
+            <li><Link className="hover:text-gold-300" to="/offers">العروض والباقات</Link></li>
             <li><Link className="hover:text-gold-300" to="/about">عن MK</Link></li>
             <li><Link className="hover:text-gold-300" to="/contact">تواصل معانا</Link></li>
             <li><Link className="hover:text-gold-300" to="/cart">سلة المشتريات</Link></li>

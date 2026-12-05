@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  LayoutDashboard, ShoppingCart, Package, FolderTree, FileText, Image, Star, Truck, LogOut, Menu, X, ExternalLink, Home, Bell,
+  LayoutDashboard, ShoppingCart, Package, FolderTree, FileText, Image, Star, Truck, LogOut, Menu, X, ExternalLink, Home, Bell, Tag,
 } from 'lucide-react'
 import { NewOrderAlerts, NotificationsPanel } from './notifications'
 import { PageHeader } from './kit'
@@ -13,6 +13,8 @@ import Orders from './Orders'
 import OrderDetail from './OrderDetail'
 import ProductsAdmin from './ProductsAdmin'
 import ProductForm from './ProductForm'
+import BundlesAdmin from './BundlesAdmin'
+import BundleForm from './BundleForm'
 import CategoriesAdmin from './CategoriesAdmin'
 import ContentAdmin from './ContentAdmin'
 import HomepageAdmin from './HomepageAdmin'
@@ -24,6 +26,7 @@ const NAV = [
   { to: '/admin', end: true, icon: LayoutDashboard, label: 'الرئيسية' },
   { to: '/admin/orders', icon: ShoppingCart, label: 'الطلبات' },
   { to: '/admin/products', icon: Package, label: 'المنتجات' },
+  { to: '/admin/offers', icon: Tag, label: 'العروض والباقات' },
   { to: '/admin/categories', icon: FolderTree, label: 'الأقسام' },
   { to: '/admin/homepage', icon: Home, label: 'الصفحة الرئيسية' },
   { to: '/admin/banners', icon: Image, label: 'البانرات' },
@@ -212,6 +215,9 @@ export default function AdminApp() {
         <Route path="products" element={<ProductsAdmin />} />
         <Route path="products/new" element={<ProductForm />} />
         <Route path="products/:id" element={<ProductForm />} />
+        <Route path="offers" element={<BundlesAdmin />} />
+        <Route path="offers/new" element={<BundleForm />} />
+        <Route path="offers/:id" element={<BundleForm />} />
         <Route path="categories" element={<CategoriesAdmin />} />
         <Route path="homepage" element={<HomepageAdmin />} />
         <Route path="banners" element={<BannersAdmin />} />

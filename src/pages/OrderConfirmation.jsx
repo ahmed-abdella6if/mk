@@ -4,6 +4,7 @@ import { CheckCircle2, PackageSearch } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useSite } from '../context/SiteContext'
 import { egp, formatDate, PAYMENT_LABELS, statusMeta, weightLabel, whatsappLink } from '../lib/format'
+import { bundleItemLabel } from '../lib/bundles'
 import { EmptyState, Spinner, useSeo, WhatsAppIcon } from '../components/ui'
 
 export default function OrderConfirmation() {
@@ -73,6 +74,11 @@ export default function OrderConfirmation() {
                   <p className="text-sm text-espresso-400">
                     {i.weight_grams ? `${weightLabel(i.weight_grams)} • ` : ''}{i.quantity} × {egp(i.unit_price)}
                   </p>
+                  {i.bundle_contents && (
+                    <ul className="mt-1 text-xs leading-relaxed text-espresso-500">
+                      {i.bundle_contents.map((c, k) => <li key={k}>• {bundleItemLabel(c)}</li>)}
+                    </ul>
+                  )}
                 </div>
                 <span className="font-bold">{egp(i.line_total)}</span>
               </li>

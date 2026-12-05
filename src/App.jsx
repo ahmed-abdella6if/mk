@@ -10,6 +10,8 @@ import Checkout from './pages/Checkout'
 import OrderConfirmation from './pages/OrderConfirmation'
 import About from './pages/About'
 import Contact from './pages/Contact'
+import Offers from './pages/Offers'
+import OfferDetails from './pages/OfferDetails'
 import NotFound from './pages/NotFound'
 
 // Admin is code-split so customers never download it
@@ -61,6 +63,8 @@ export default function App() {
         <Route element={<StoreLayout />}>
           <Route index element={<Home />} />
           <Route path="products" element={<Products />} />
+          <Route path="offers" element={<Offers />} />
+          <Route path="offer/:slug" element={<OfferDetails />} />
           <Route path="category/:slug" element={<Products />} />
           <Route path="product/:slug" element={<ProductDetails />} />
           <Route path="cart" element={<Cart />} />

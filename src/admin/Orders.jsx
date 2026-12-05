@@ -47,7 +47,7 @@ export default function Orders() {
     setRows(null)
     let query = supabase
       .from('orders')
-      .select('*, order_items(product_name,weight_grams,quantity,line_total)', { count: 'exact' })
+      .select('*, order_items(product_name,weight_grams,quantity,line_total,bundle_contents)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(page * PAGE, page * PAGE + PAGE - 1)
     const s = (params.get('q') || '').replace(/[%,()*]/g, ' ').trim()

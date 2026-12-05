@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { coverImage, unitPrice } from '../lib/format'
+import { bundleContents, bundleImage, fetchBundles, quoteBundle } from '../lib/bundles'
+import { fetchProducts } from '../lib/api'
 
 const CartContext = createContext(null)
 const KEY = 'mk_cart_v1'
@@ -64,6 +66,55 @@ export function CartProvider({ children }) {
     setToast({ name: product.name, image: coverImage(product), id: Date.now() })
   }, [])
 
+  /** Add an offer/bundle as one cart line (its price is re-checked on the server at checkout). */
+  const addBundle = useCallback((bundle, qty = 1) => {
+    const key = `bundle:${bundle.id}`
+    const q = quoteBundle(bundle)
+    setItems((prev) => {
+      if (prev.some((i) => i.key === key)) return prev.map((i) => (i.key === key ? { ...i, qty: Math.min(99, i.qty + qty) } : i))
+      return [
+        ...prev,
+        {
+          key,
+          bundle_id: bundle.id,
+          slug: bundle.slug,
+          type: 'bundle',
+          name: bundle.name,
+          image: bundleImage(bundle),
+          unit_price: q.price,
+          original_price: q.original,
+          contents: bundleContents(bundle),
+          grams: null,
+          qty,
+        },
+      ]
+    })
+    setToast({ name: bundle.name, image: bundleImage(bundle), id: Date.now() })
+  }, [])
+
+  /** Refresh bundle lines from the live offers list. */
+  const syncBundles = useCallback((bundles) => {
+    const byId = Object.fromEntries(bundles.map((b) => [b.id, b]))
+    setItems((prev) =>
+      prev.map((i) => {
+        if (!i.bundle_id) return i
+        const b = byId[i.bundle_id]
+        if (!b) return { ...i, unavailable: true }
+        const q = quoteBundle(b)
+        return {
+          ...i,
+          name: b.name,
+          slug: b.slug,
+          image: bundleImage(b),
+          unit_price: q.price,
+          original_price: q.original,
+          contents: bundleContents(b),
+          unavailable: !q.available,
+        }
+      }),
+    )
+  }, [])
+
   const remove = useCallback((key) => setItems((p) => p.filter((i) => i.key !== key)), [])
 
   const setQty = useCallback(
@@ -97,6 +148,7 @@ export function CartProvider({ children }) {
     const byId = Object.fromEntries(products.map((p) => [p.id, p]))
     setItems((prev) =>
       prev.map((i) => {
+        if (i.bundle_id) return i
         const p = byId[i.product_id]
         if (!p) return { ...i, unavailable: true }
         return {
@@ -122,10 +174,23 @@ export function CartProvider({ children }) {
   const value = useMemo(() => {
     const count = items.reduce((s, i) => s + i.qty, 0)
     const subtotal = items.filter((i) => !i.unavailable).reduce((s, i) => s + i.unit_price * i.qty, 0)
-    return { items, count, subtotal, add, remove, setQty, changeWeight, sync, clear, toast, setToast }
-  }, [items, add, remove, setQty, changeWeight, sync, clear, toast])
+    return { items, count, subtotal, add, addBundle, remove, setQty, changeWeight, sync, syncBundles, clear, toast, setToast }
+  }, [items, add, addBundle, remove, setQty, changeWeight, sync, syncBundles, clear, toast])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
 
 export const useCart = () => useContext(CartContext)
+
+/** Refresh cart prices & availability (products and offers) from the live catalog. */
+export function useCartRefresh() {
+  const { items, sync, syncBundles } = useCart()
+  const pids = [...new Set(items.filter((i) => i.product_id).map((i) => i.product_id))].sort().join(',')
+  const bids = [...new Set(items.filter((i) => i.bundle_id).map((i) => i.bundle_id))].sort().join(',')
+  useEffect(() => {
+    if (pids) fetchProducts({ ids: pids.split(',') }).then(sync).catch(() => {})
+  }, [pids, sync])
+  useEffect(() => {
+    if (bids) fetchBundles({ ids: bids.split(',') }).then(syncBundles).catch(() => {})
+  }, [bids, syncBundles])
+}

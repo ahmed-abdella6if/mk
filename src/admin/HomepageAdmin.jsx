@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useSite } from '../context/SiteContext'
 import { Spinner } from '../components/ui'
-import { Field, ImageField, PageHeader, Panel, SaveBar, Toggle, useSaver } from './kit'
+import { Field, GalleryField, PageHeader, Panel, SaveBar, Toggle, useSaver } from './kit'
 import { loadSettings, saveSettings } from './settings'
 
 const SECTION_NAMES = {
@@ -11,6 +11,7 @@ const SECTION_NAMES = {
   categories: 'الأقسام',
   featured: 'منتجات مختارة',
   banners: 'البانرات الإعلانية',
+  offers: 'العروض والباقات',
   best_sellers: 'الأكثر مبيعاً',
   gift_boxes: 'بوكسات الهدايا',
   about: 'عن MK',
@@ -27,7 +28,12 @@ export default function HomepageAdmin() {
 
   useEffect(() => {
     supabase.from('homepage_sections').select('*').order('sort_order').then(({ data }) => setSections(data || []))
-    loadSettings().then((s) => setHero(s.hero || {}))
+    loadSettings().then((s) => {
+      const hv = s.hero || {}
+      // older settings had a single image_url
+      const images = hv.images?.length ? hv.images : hv.image_url ? [{ url: hv.image_url }] : []
+      setHero({ ...hv, images })
+    })
   }, [])
 
   if (!sections || !hero) return <Spinner full />
@@ -44,7 +50,7 @@ export default function HomepageAdmin() {
 
   const save = () =>
     run(async () => {
-      await saveSettings({ hero })
+      await saveSettings({ hero: { ...hero, image_url: hero.images[0]?.url || '' } })
       const { error } = await supabase
         .from('homepage_sections')
         .upsert(sections.map((x, i) => ({ key: x.key, title: x.title || null, subtitle: x.subtitle || null, is_visible: x.is_visible, sort_order: i + 1 })))
@@ -70,7 +76,9 @@ export default function HomepageAdmin() {
               <Field label="نص الزرار التاني"><input className="input" value={hero.secondary_cta_text || ''} onChange={h('secondary_cta_text')} /></Field>
               <Field label="لينك الزرار التاني"><input className="input" dir="ltr" value={hero.secondary_cta_link || ''} onChange={h('secondary_cta_link')} /></Field>
             </div>
-            <ImageField label="صورة الواجهة" value={hero.image_url} onChange={h('image_url')} folder="hero" />
+            <Field label="صور الواجهة" hint="الصور بتتقلب لوحدها. الأولى هي اللي بتظهر الأول — رتّبها بالأسهم أو امسح أي صورة بالـ ✕. الأفضل صور مربعة.">
+              <GalleryField value={hero.images} onChange={h('images')} folder="hero" />
+            </Field>
           </div>
         </Panel>
 
@@ -95,7 +103,7 @@ export default function HomepageAdmin() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-espresso-400">المنتجات المختارة والأكثر مبيعاً بتتحدد من صفحة المنتجات.</p>
+          <p className="mt-3 text-xs text-espresso-400">المنتجات المختارة والأكثر مبيعاً بتتحدد من صفحة المنتجات، والعروض من صفحة «العروض والباقات».</p>
         </Panel>
       </div>
       <SaveBar {...st} onSave={save} />

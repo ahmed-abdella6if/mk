@@ -1,13 +1,100 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Award, Gift, Leaf, Star, Truck, Coffee, Heart, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Award, Gift, Leaf, Star, Truck, Coffee, Heart, ShieldCheck } from 'lucide-react'
 import { useSite } from '../context/SiteContext'
 import { fetchProducts } from '../lib/api'
 import ProductCard, { ProductGridSkeleton } from '../components/ProductCard'
+import BundleCard from '../components/BundleCard'
+import { fetchBundles } from '../lib/bundles'
 import { SectionHeading, useSeo } from '../components/ui'
 import { SocialLinks } from '../components/StoreLayout'
 
 const ICONS = { leaf: Leaf, award: Award, truck: Truck, gift: Gift, coffee: Coffee, heart: Heart, shield: ShieldCheck, star: Star }
+
+const heroImages = (h) =>
+  (h.images?.length ? h.images.map((i) => i.url) : h.image_url ? [h.image_url] : []).filter(Boolean)
+
+function HeroSlider({ images }) {
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touch = useRef(null)
+  const n = images.length
+
+  useEffect(() => {
+    if (n < 2 || paused) return
+    const t = setInterval(() => setI((x) => (x + 1) % n), 4500)
+    return () => clearInterval(t)
+  }, [n, paused])
+  useEffect(() => {
+    if (i >= n) setI(0)
+  }, [i, n])
+
+  if (!n) return null
+  const go = (d) => setI((x) => (x + d + n) % n)
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touch.current == null) return
+        const dx = e.changedTouches[0].clientX - touch.current
+        touch.current = null
+        // RTL: swiping left shows the previous photo, swiping right the next
+        if (Math.abs(dx) > 40) go(dx > 0 ? 1 : -1)
+      }}
+    >
+      <div className="absolute -bottom-3 -end-3 top-3 start-3 border-2 border-gold-300 sm:-bottom-5 sm:-end-5 sm:top-5 sm:start-5" aria-hidden="true" />
+      <div className="relative aspect-square overflow-hidden bg-cream-100 shadow-lift" aria-roledescription="carousel" aria-label="صور MK">
+        {images.map((src, k) => (
+          <img
+            key={src}
+            src={src}
+            alt={k === i ? 'منتجات MK' : ''}
+            aria-hidden={k !== i}
+            fetchpriority={k === 0 ? 'high' : undefined}
+            loading={k === 0 ? 'eager' : 'lazy'}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${k === i ? 'opacity-100' : 'opacity-0'}`}
+          />
+        ))}
+        {n > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              aria-label="الصورة اللي قبلها"
+              className="absolute start-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-espresso shadow-soft backdrop-blur transition hover:bg-white"
+            >
+              <ChevronRight size={22} />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label="الصورة اللي بعدها"
+              className="absolute end-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-espresso shadow-soft backdrop-blur transition hover:bg-white"
+            >
+              <ChevronLeft size={22} />
+            </button>
+            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-espresso/35 px-2.5 py-1.5 backdrop-blur-sm">
+              {images.map((src, k) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setI(k)}
+                  aria-label={`صورة ${k + 1}`}
+                  aria-current={k === i}
+                  className={`h-2 rounded-full transition-all ${k === i ? 'w-6 bg-gold-500' : 'w-2 bg-white/80'}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
 
 function Hero() {
   const { s } = useSite()
@@ -45,16 +132,7 @@ function Hero() {
           </div>
         </div>
         <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
-          <div className="absolute -inset-4 rounded-full border border-gold-200 sm:-inset-6" aria-hidden="true" />
-          <div className="absolute -inset-10 hidden rounded-full border border-gold-100 sm:block" aria-hidden="true" />
-          {h.image_url && (
-            <img
-              src={h.image_url}
-              alt="منتجات MK"
-              fetchpriority="high"
-              className="relative aspect-square w-full rounded-full object-cover shadow-lift ring-8 ring-white"
-            />
-          )}
+          <HeroSlider images={heroImages(h)} />
         </div>
       </div>
     </section>
@@ -120,6 +198,38 @@ function ProductSection({ sectionKey, query, linkTo, tinted }) {
             {items.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
           </div>
         )}
+      </div>
+    </section>
+  )
+}
+
+function OffersSection() {
+  const { section } = useSite()
+  const sec = section('offers')
+  const [items, setItems] = useState(null)
+  useEffect(() => {
+    fetchBundles({ limit: 6 }).then(setItems).catch(() => setItems([]))
+  }, [])
+  if (!items || !items.length) return null
+  return (
+    <section className="bg-gradient-to-b from-gold-50/70 to-transparent py-14">
+      <div className="container-x">
+        <SectionHeading
+          title={sec?.title || 'العروض والباقات'}
+          subtitle={sec?.subtitle}
+          action={
+            <Link to="/offers" className="inline-flex items-center gap-1 font-bold text-gold-700 hover:gap-2">
+              كل العروض <ArrowLeft size={18} />
+            </Link>
+          }
+        />
+        <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+          {items.map((b, i) => (
+            <div key={b.id} className="flex w-[82%] shrink-0 snap-start sm:w-auto">
+              <BundleCard bundle={b} index={i} />
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )
@@ -311,6 +421,7 @@ export default function Home() {
     hero: <Hero />,
     categories: <Categories />,
     featured: <ProductSection sectionKey="featured" query={{ featured: true, limit: 8 }} linkTo="/products" />,
+    offers: <OffersSection />,
     banners: <Banners />,
     best_sellers: <ProductSection sectionKey="best_sellers" query={{ bestSeller: true, limit: 8 }} linkTo="/products" tinted />,
     gift_boxes: <GiftBoxes />,
