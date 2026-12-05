@@ -69,6 +69,7 @@ export default function Cart() {
                     ) : (
                       <p className="text-sm text-espresso-400">
                         {i.type === 'weight' ? `${weightLabel(i.grams)} • ${egp(i.unit_price)} للعبوة` : `${egp(i.unit_price)} للقطعة`}
+                        {i.original_price > i.unit_price && <span className="ms-1.5 line-through">{egp(i.original_price)}</span>}
                       </p>
                     )}
                     {i.unavailable && (

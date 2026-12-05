@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { coverImage, egp, PRODUCT_STATUS } from '../lib/format'
+import { coverImage, discountPercent, egp, PRODUCT_STATUS } from '../lib/format'
 import { Spinner } from '../components/ui'
 import { PageHeader, Toggle } from './kit'
 
@@ -89,6 +89,12 @@ export default function ProductsAdmin() {
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                   <span className="text-espresso-400">{p.category?.name || 'بدون قسم'}</span>
                   <span className="font-bold">{p.product_type === 'weight' ? `${egp(p.price_per_100g)} / 100جم` : egp(p.fixed_price)}</span>
+                  {discountPercent(p) > 0 && (
+                    <>
+                      <span className="text-espresso-400 line-through">{egp(p.compare_at_price)}</span>
+                      <span className="chip bg-rose-100 text-rose-700">خصم {discountPercent(p)}%</span>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="flex shrink-0 gap-0.5 sm:hidden">

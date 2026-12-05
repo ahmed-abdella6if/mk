@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { coverImage, unitPrice } from '../lib/format'
+import { compareAtPrice, coverImage, unitPrice } from '../lib/format'
 import { bundleContents, bundleImage, fetchBundles, quoteBundle } from '../lib/bundles'
 import { fetchProducts } from '../lib/api'
 
@@ -53,7 +53,9 @@ export function CartProvider({ children }) {
           type: product.product_type,
           grams: g,
           price_per_100g: product.price_per_100g,
+          compare_at_price: product.compare_at_price,
           unit_price: unitPrice(product, g),
+          original_price: compareAtPrice(product, g),
           weights: (product.product_weight_options || []).map((o) => o.grams).sort((a, b) => a - b),
           allow_custom_weight: product.allow_custom_weight,
           min_custom_weight: product.min_custom_weight,
@@ -132,6 +134,7 @@ export function CartProvider({ children }) {
         key: newKey,
         grams,
         unit_price: Math.round(Number(item.price_per_100g) * grams) / 100,
+        original_price: compareAtPrice({ product_type: 'weight', price_per_100g: item.price_per_100g, compare_at_price: item.compare_at_price }, grams),
       }
       const clash = prev.find((i) => i.key === newKey && i.key !== key)
       if (clash) {
@@ -157,7 +160,9 @@ export function CartProvider({ children }) {
           slug: p.slug,
           image: coverImage(p),
           price_per_100g: p.price_per_100g,
+          compare_at_price: p.compare_at_price,
           unit_price: unitPrice(p, i.grams),
+          original_price: compareAtPrice(p, i.grams),
           weights: (p.product_weight_options || []).map((o) => o.grams).sort((a, b) => a - b),
           allow_custom_weight: p.allow_custom_weight,
           min_custom_weight: p.min_custom_weight,

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Clock, ShoppingBag } from 'lucide-react'
 import { useCart } from '../context/CartContext'
-import { defaultWeight, egp, isValidCustomWeight, sortedWeights, unitPrice, weightLabel, weightShort } from '../lib/format'
+import { compareAtPrice, defaultWeight, egp, isValidCustomWeight, sortedWeights, unitPrice, weightLabel, weightShort } from '../lib/format'
 import { QtyStepper } from './ui'
 
 /** Weight chips + optional custom weight input. */
@@ -107,6 +107,7 @@ export default function PurchasePanel({ product }) {
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const unit = useMemo(() => unitPrice(product, grams), [product, grams])
+  const was = compareAtPrice(product, grams)
   const available = product.status === 'available'
 
   if (!available) return <StatusNotice status={product.status} />
@@ -117,7 +118,10 @@ export default function PurchasePanel({ product }) {
         <div>
           <div className="mb-3 flex items-baseline justify-between">
             <h3 className="font-bold">اختار الوزن</h3>
-            <span className="text-sm text-espresso-400">{egp(product.price_per_100g)} لكل 100 جرام</span>
+            <span className="text-sm text-espresso-400">
+              {egp(product.price_per_100g)} لكل 100 جرام
+              {product.compare_at_price > product.price_per_100g && <span className="ms-1 line-through">{egp(product.compare_at_price)}</span>}
+            </span>
           </div>
           <WeightPicker product={product} value={grams} onChange={setGrams} />
         </div>
@@ -137,7 +141,10 @@ export default function PurchasePanel({ product }) {
         </div>
         <div className="mt-2 flex items-center justify-between">
           <span className="font-bold">الإجمالي</span>
-          <span className="font-display text-3xl font-bold text-gold-700" aria-live="polite">{egp(unit * qty)}</span>
+          <span className="flex items-baseline gap-2" aria-live="polite">
+            {was && <span className="text-lg text-espresso-400 line-through">{egp(was * qty)}</span>}
+            <span className="font-display text-3xl font-bold text-gold-700">{egp(unit * qty)}</span>
+          </span>
         </div>
         <button
           type="button"

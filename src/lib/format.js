@@ -18,6 +18,22 @@ export function unitPrice(product, grams) {
   return Math.round(Number(product.price_per_100g || 0) * Number(grams || 0)) / 100
 }
 
+/** Price before discount for the same weight, or null when the product isn't discounted. */
+export function compareAtPrice(product, grams) {
+  const cmp = Number(product?.compare_at_price) || 0
+  if (!product || cmp <= 0) return null
+  const base = Number(product.product_type === 'fixed' ? product.fixed_price : product.price_per_100g) || 0
+  if (cmp <= base) return null
+  return product.product_type === 'fixed' ? cmp : Math.round(cmp * Number(grams || 0)) / 100
+}
+
+/** Discount percentage (0 when not discounted). */
+export function discountPercent(product) {
+  const cmp = Number(product?.compare_at_price) || 0
+  const base = Number(product?.product_type === 'fixed' ? product?.fixed_price : product?.price_per_100g) || 0
+  return cmp > base && base > 0 ? Math.round((1 - base / cmp) * 100) : 0
+}
+
 export function sortedWeights(product) {
   return [...(product?.product_weight_options || [])].sort((a, b) => a.grams - b.grams).map((o) => o.grams)
 }

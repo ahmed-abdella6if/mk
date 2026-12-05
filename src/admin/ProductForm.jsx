@@ -16,6 +16,8 @@ const EMPTY = {
   price_per_100g: '',
   fixed_price: '',
   compare_at_price: '',
+  price_in: '',
+  sale_in: '',
   allow_custom_weight: false,
   min_custom_weight: 50,
   max_custom_weight: 5000,
@@ -28,6 +30,32 @@ const EMPTY = {
   sort_order: 0,
 }
 const DEFAULT_WEIGHTS = [100, 200, 300, 400, 500, 1000]
+
+/** Price + optional discounted price, with a live "% off" preview. */
+function PriceFields({ p, set, unit }) {
+  const orig = Number(p.price_in)
+  const sale = Number(p.sale_in)
+  const valid = String(p.sale_in).trim() !== '' && sale > 0 && orig > 0 && sale < orig
+  const bad = String(p.sale_in).trim() !== '' && !valid
+  return (
+    <div className="max-w-md">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label={`السعر ${unit} (ج.م) *`}>
+          <input className="input" type="number" min="0" step="0.5" inputMode="decimal" value={p.price_in} onChange={set('price_in')} />
+        </Field>
+        <Field label="السعر بعد الخصم" hint="اختياري — سيبه فاضي لو مفيش خصم">
+          <input className={`input ${bad ? 'border-rose-400' : ''}`} type="number" min="0" step="0.5" inputMode="decimal" value={p.sale_in} onChange={set('sale_in')} />
+        </Field>
+      </div>
+      {valid && (
+        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          العميل هيشوف <b>{egp(sale)}</b> بدل <span className="line-through">{egp(orig)}</span> — خصم <b>{Math.round((1 - sale / orig) * 100)}%</b>
+        </p>
+      )}
+      {bad && <p className="mt-3 text-sm font-bold text-rose-600">سعر الخصم لازم يكون أقل من السعر الأصلي</p>}
+    </div>
+  )
+}
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -51,7 +79,15 @@ export default function ProductForm() {
       .then(({ data }) => {
         if (!data) return setP(false)
         const { product_images: imgs, product_weight_options: ws, ...rest } = data
-        setP(Object.fromEntries(Object.entries({ ...EMPTY, ...rest }).map(([k, v]) => [k, v ?? EMPTY[k] ?? ''])))
+        // the form shows "price" + optional "discounted price"; the DB keeps the selling price + compare_at_price
+        const base = Number(rest.product_type === 'weight' ? rest.price_per_100g : rest.fixed_price) || 0
+        const cmp = Number(rest.compare_at_price) || 0
+        const onSale = cmp > base && base > 0
+        setP({
+          ...Object.fromEntries(Object.entries({ ...EMPTY, ...rest }).map(([k, v]) => [k, v ?? EMPTY[k] ?? ''])),
+          price_in: onSale ? String(cmp) : base ? String(base) : '',
+          sale_in: onSale ? String(base) : '',
+        })
         setImages([...imgs].sort((a, b) => a.sort_order - b.sort_order))
         setWeights(ws.map((w) => w.grams).sort((a, b) => a - b))
       })
@@ -73,8 +109,11 @@ export default function ProductForm() {
   const save = () =>
     run(async () => {
       if (!p.name.trim()) throw new Error('اكتب اسم المنتج')
-      if (isWeight && !(Number(p.price_per_100g) > 0)) throw new Error('اكتب سعر الـ 100 جرام')
-      if (!isWeight && !(Number(p.fixed_price) > 0)) throw new Error('اكتب سعر المنتج')
+      const orig = Number(p.price_in)
+      if (!(orig > 0)) throw new Error(isWeight ? 'اكتب سعر الـ 100 جرام' : 'اكتب سعر المنتج')
+      const sale = String(p.sale_in).trim() === '' ? null : Number(p.sale_in)
+      if (sale !== null && !(sale > 0 && sale < orig)) throw new Error('سعر الخصم لازم يكون أقل من السعر الأصلي (أو سيبه فاضي)')
+      const selling = sale ?? orig
       if (isWeight && !weights.length && !p.allow_custom_weight) throw new Error('ضيف وزن واحد على الأقل أو فعّل الوزن المخصص')
       const row = {
         name: p.name.trim(),
@@ -83,9 +122,9 @@ export default function ProductForm() {
         short_description: p.short_description || null,
         description: p.description || null,
         product_type: p.product_type,
-        price_per_100g: isWeight ? Number(p.price_per_100g) : null,
-        fixed_price: !isWeight ? Number(p.fixed_price) : null,
-        compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null,
+        price_per_100g: isWeight ? selling : null,
+        fixed_price: !isWeight ? selling : null,
+        compare_at_price: sale !== null ? orig : null,
         allow_custom_weight: isWeight && !!p.allow_custom_weight,
         min_custom_weight: Number(p.min_custom_weight) || 50,
         max_custom_weight: Number(p.max_custom_weight) || 5000,
@@ -179,16 +218,14 @@ export default function ProductForm() {
 
             {isWeight ? (
               <div className="space-y-5">
-                <Field label="السعر لكل 100 جرام (ج.م) *" className="max-w-xs">
-                  <input className="input" type="number" min="0" step="0.5" inputMode="decimal" value={p.price_per_100g} onChange={set('price_per_100g')} />
-                </Field>
+                <PriceFields p={p} set={set} unit="لكل 100 جرام" />
                 <div>
                   <p className="label">الأوزان المتاحة</p>
                   <div className="flex flex-wrap gap-2">
                     {weights.map((g) => (
                       <span key={g} className="inline-flex items-center gap-2 rounded-xl border border-cream-200 bg-cream-100/60 py-1.5 pe-2 ps-3 text-sm">
                         <b>{weightLabel(g)}</b>
-                        <span className="text-espresso-400">{egp(unitPrice({ ...p, product_type: 'weight' }, g))}</span>
+                        <span className="text-espresso-400">{egp(unitPrice({ product_type: 'weight', price_per_100g: Number(p.sale_in) || Number(p.price_in) }, g))}</span>
                         <button type="button" onClick={() => setWeights(weights.filter((w) => w !== g))} className="text-espresso-400 hover:text-rose-600" aria-label="حذف"><X size={15} /></button>
                       </span>
                     ))}
@@ -210,10 +247,7 @@ export default function ProductForm() {
                 </div>
               </div>
             ) : (
-              <div className="grid max-w-md grid-cols-2 gap-4">
-                <Field label="السعر (ج.م) *"><input className="input" type="number" min="0" step="0.5" value={p.fixed_price} onChange={set('fixed_price')} /></Field>
-                <Field label="السعر قبل الخصم" hint="اختياري"><input className="input" type="number" min="0" value={p.compare_at_price} onChange={set('compare_at_price')} /></Field>
-              </div>
+              <PriceFields p={p} set={set} unit="للقطعة" />
             )}
           </Panel>
         </div>

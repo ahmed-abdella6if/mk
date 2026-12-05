@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ShieldCheck, Truck, Leaf } from 'lucide-react'
 import { fetchProductBySlug, fetchProducts } from '../lib/api'
-import { egp, PRODUCT_STATUS, sortedImages, startingPrice } from '../lib/format'
+import { discountPercent, egp, PRODUCT_STATUS, sortedImages, startingPrice } from '../lib/format'
 import PurchasePanel from '../components/PurchasePanel'
 import ProductCard from '../components/ProductCard'
 import { SectionHeading, Spinner, useSeo } from '../components/ui'
@@ -95,14 +95,15 @@ export default function ProductDetails() {
           {product.short_description && <p className="mt-2 text-lg text-espresso-500">{product.short_description}</p>}
 
           {product.status !== 'coming_soon' && (
-            <div className="mt-5 flex items-baseline gap-3">
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-2">
               <span className="font-display text-3xl font-bold text-gold-700">
                 {isWeight ? egp(product.price_per_100g) : egp(startingPrice(product))}
               </span>
-              {isWeight && <span className="text-espresso-400">لكل 100 جرام</span>}
-              {!isWeight && product.compare_at_price > product.fixed_price && (
+              {discountPercent(product) > 0 && (
                 <span className="text-lg text-espresso-400 line-through">{egp(product.compare_at_price)}</span>
               )}
+              {isWeight && <span className="text-espresso-400">لكل 100 جرام</span>}
+              {discountPercent(product) > 0 && <span className="chip bg-rose-600 text-white">خصم {discountPercent(product)}%</span>}
             </div>
           )}
 

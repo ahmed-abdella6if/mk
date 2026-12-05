@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Plus } from 'lucide-react'
 import { useCart } from '../context/CartContext'
-import { coverImage, defaultWeight, egp, sortedWeights, startingPrice, unitPrice, weightLabel } from '../lib/format'
+import { compareAtPrice, coverImage, defaultWeight, discountPercent, egp, sortedWeights, startingPrice, unitPrice, weightLabel } from '../lib/format'
 
 export default function ProductCard({ product, index = 0 }) {
   const { add } = useCart()
@@ -12,6 +12,8 @@ export default function ProductCard({ product, index = 0 }) {
   const comingSoon = product.status === 'coming_soon'
   const oos = product.status === 'out_of_stock'
   const price = isWeight ? unitPrice(product, grams) : startingPrice(product)
+  const was = compareAtPrice(product, grams)
+  const off = discountPercent(product)
 
   return (
     <article
@@ -34,8 +36,11 @@ export default function ProductCard({ product, index = 0 }) {
             </div>
           </div>
         )}
-        {!comingSoon && product.badge && (
-          <span className="chip absolute start-3 top-3 bg-white/95 text-gold-700 shadow-soft">{product.badge}</span>
+        {!comingSoon && (product.badge || off > 0) && (
+          <div className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
+            {off > 0 && <span className="rounded-full bg-rose-600 px-2.5 py-1 text-xs font-extrabold text-white shadow-soft">خصم {off}%</span>}
+            {product.badge && <span className="chip bg-white/95 text-gold-700 shadow-soft">{product.badge}</span>}
+          </div>
         )}
         {oos && <span className="chip absolute end-3 top-3 bg-rose-600 text-white">نفذت الكمية</span>}
       </Link>
@@ -58,6 +63,7 @@ export default function ProductCard({ product, index = 0 }) {
                 <div className="whitespace-nowrap">
                   <span className="font-display text-lg font-bold text-gold-700 sm:text-xl">{egp(price)}</span>
                   {isWeight && <span className="ms-1 text-xs text-espresso-400">/ {weightLabel(grams)}</span>}
+                  {was && <span className="block text-xs text-espresso-400 line-through">{egp(was)}</span>}
                 </div>
                 {isWeight && <span className="hidden text-[11px] text-espresso-400 sm:inline">{egp(product.price_per_100g)} لكل 100جم</span>}
               </div>
